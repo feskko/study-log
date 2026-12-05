@@ -120,8 +120,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .log li .m{color:var(--mute);font-size:14px;overflow-wrap:anywhere}
 .log li.fut{opacity:.35;pointer-events:none}
 .log .dots i{width:9px;height:9px}
-.judge{display:flex;gap:12px;justify-content:center}
-.judge button{width:62px;height:62px;border-radius:50%;border:2px solid var(--line);background:transparent;font-size:24px;color:var(--mute)}
+.judge{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.judge button{min-height:64px;padding:0 2px;white-space:nowrap;border-radius:14px;border:2px solid var(--line);background:transparent;font-size:14px;font-weight:700;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.2}
+.judge button b{font-size:22px}
 .judge button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
 .big{width:100%;min-height:52px;border-radius:14px;border:0;background:var(--ink);color:var(--bg);font-weight:700;font-size:16px}
 .ta{width:100%;min-height:190px;margin-top:10px;font:13px/1.6 ui-monospace,Menlo,monospace;padding:10px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
@@ -131,7 +132,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
   <div class="wnav"><button data-act="wprev" id="wPrev" aria-label="前の週">‹</button><div class="wt" id="wTitle"></div><button data-act="wnext" id="wNext" aria-label="次の週">›</button></div>
   <div class="card"><p class="h2">やること<b id="wProg"></b></p><div class="bar"><i id="wBar"></i></div><div id="wQuota"></div></div>
   <div class="card"><p class="h2">毎日の記録<span style="font-weight:400;font-size:13px">タップで編集</span></p><ul class="log" id="wLog"></ul></div>
-  <div class="card" style="text-align:center"><p class="h2" style="justify-content:center">この週の最低ラインは？</p><div class="judge" id="wJudge"></div></div>
+  <div class="card"><p class="h2">今週のふりかえり（週末に1回タップ）</p><p class="p">忙しい週の目安「最低ライン」はクリアできた？<br>TOEIC 3講義・統計 1章・Python 1レッスン・SPI 1分野</p><div class="judge" id="wJudge"></div></div>
   <div class="card"><p class="h2">Claudeに送る（週1回）</p>
     <p class="p">この週のまとめを文章にしてコピーします。Claudeのチャットに貼れば、計画を調整してもらえます。</p>
     <button class="big" data-act="copy">この週のまとめをコピー</button>
@@ -211,7 +212,7 @@ const BASE=[
 ];
 const SUB=[["w","単語","--w"],["t","TOEIC","--t"],["s","統計","--s"],["p","Python","--p"],["spi","SPI","--spi"]];
 const QK=[["t","TOEIC","--t"],["s_","統計","--s"],["p","Python","--p"],["spi","SPI","--spi"]];
-const JG=[["o","○"],["d","△"],["x","×"]];
+const JG=[["o","○","できた"],["d","△","一部できた"],["x","×","できなかった"]];
 const MS=[["TOEIC本番","2027-01-29","--t"],["SPI 1周","2027-02-28","--spi"],["統計検定","2027-03-20","--s"]];
 const KEY="studylog-seiya-v1",PKEY="studylog-seiya-plan-v1",WD="日月火水木金土";
 let W=BASE.map(w=>({...w})),planOv={};
@@ -270,7 +271,7 @@ function rWeek(){
   $("wTitle").innerHTML=`<b>${w.id}${tagH(w.tag)}</b><span>${md(w.s)}（${wdn(w.s)}）〜 ${md(w.e)}（${wdn(w.e)}）${wi===wIdx(TODAY)?"・今週":""}</span>`;
   setBar("wBar","wProg",wi);$("wQuota").innerHTML=quota(wi);
   $("wLog").innerHTML=daysOf(w).map(s=>{const r=st.days[s];return `<li class="${s>TODAY?"fut":""}" data-act="day" data-v="${s}"><span><b>${md(s)}</b><small>${wdn(s)}</small></span>${dots(r)}<span class="m">${esc(r&&r.memo||"")}</span></li>`}).join("");
-  $("wJudge").innerHTML=JG.map(([k,g])=>`<button data-act="judge" data-v="${k}" aria-pressed="${j===k}" aria-label="${g}">${g}</button>`).join("");
+  $("wJudge").innerHTML=JG.map(([k,g,l])=>`<button data-act="judge" data-v="${k}" aria-pressed="${j===k}"><b>${g}</b>${l}</button>`).join("");
 }
 function rPlan(){
   $("pMs").innerHTML=MS.map(([nm,s,c])=>{const l=left(s);return `<div style="--c:var(${c})"><small>${nm}　${md(s)}${nm==="統計検定"?"頃":""}</small><b>${l>=0?l+"<span> 日</span>":"済"}</b></div>`}).join("");
@@ -293,7 +294,7 @@ function go(v){view=v;history.replaceState(null,"","#"+v);render();scrollTo(0,0)
 
 function summary(i){
   const w=W[i],wk=st.weeks[w.id]||{},d=wk.done||{},[c,n]=prog(i),jg=((JG.find(x=>x[0]===wk.judge))||[])[1]||"未記入";
-  const L=[`【学習ログ ${w.id} ${md(w.s)}〜${md(w.e)}${w.tag?"・"+w.tag:""}】`,`最低ライン：${jg}　やること：${c}/${n}`];
+  const jl=((JG.find(x=>x[0]===wk.judge))||[])[2]||"";const L=[`【学習ログ ${w.id} ${md(w.s)}〜${md(w.e)}${w.tag?"・"+w.tag:""}】`,`最低ライン：${jg}${jl?"（"+jl+"）":""}　やること：${c}/${n}`];
   QK.forEach(([k,nm])=>{if(w[k].length)L.push(`・${nm}：`+w[k].map((it,j)=>(d[k+j]?"✔":"✗")+it).join(" ／ "))});
   L.push("毎日の記録：");let sd=0;const cnt={};SUB.forEach(s=>cnt[s[0]]=0);
   const ds=daysOf(w).filter(s=>s<=TODAY);
