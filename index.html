@@ -162,7 +162,13 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 <section id="v-plan" hidden><div class="wrap">
   <div class="ms" id="pMs"></div>
   <div id="pList"></div>
-  <div class="card" style="margin-top:22px"><p class="h2">データのバックアップ</p>
+  <div class="card" style="margin-top:22px"><p class="h2">計画を更新（Claudeから）</p>
+    <p class="p">Claudeが返した「更新コード」をここに貼り付けて押すと、計画が書き換わります。記録は消えません。</p>
+    <textarea class="ta" id="pl" placeholder="更新コードを貼り付け" style="min-height:110px"></textarea>
+    <button class="big" data-act="plapply" style="margin-top:8px">計画を更新</button>
+    <button class="big" data-act="plreset" style="margin-top:8px;background:transparent;color:var(--ink);border:2px solid var(--line)">最初の計画に戻す</button>
+  </div>
+  <div class="card"><p class="h2">データのバックアップ</p>
     <p class="p">記録はこのiPhoneの中に保存されます。機種変更や消えたときのために、ときどきコピーしてメモアプリなどに保存しておくと安心です。</p>
     <button class="big" data-act="bkcopy">記録をコピー</button>
     <textarea class="ta" id="bk" placeholder="戻すときは、ここにコピーした記録を貼り付け" style="min-height:110px"></textarea>
@@ -184,7 +190,7 @@ nav.tabs button[aria-current=page] i{background:var(--t)}
 
 <script>
 {
-const W=[
+const BASE=[
  {id:"W0",s:"2026-12-05",e:"2026-12-06",tag:"お休み",t:["弱点チェック（済）"],s_:[],p:[],spi:[]},
  {id:"W1",s:"2026-12-07",e:"2026-12-13",tag:"スタート",t:["Ch0","講義1〜3 解き直し","講義4・5"],s_:["11章 正規分布の検定","12章 一般分布の検定"],p:["L5 ファイル","L6 カメ","L7 プログラムとは"],spi:["推論①","推論②"]},
  {id:"W2",s:"2026-12-14",e:"2026-12-20",t:["Ch1 章末テスト","講義6〜8"],s_:["13章 ノンパラ","14章 マルコフ連鎖"],p:["L8〜10 変数・文字列"],spi:["推論③","推論④"]},
@@ -207,7 +213,12 @@ const SUB=[["w","単語","--w"],["t","TOEIC","--t"],["s","統計","--s"],["p","P
 const QK=[["t","TOEIC","--t"],["s_","統計","--s"],["p","Python","--p"],["spi","SPI","--spi"]];
 const JG=[["o","○"],["d","△"],["x","×"]];
 const MS=[["TOEIC本番","2027-01-29","--t"],["SPI 1周","2027-02-28","--spi"],["統計検定","2027-03-20","--s"]];
-const KEY="studylog-seiya-v1",WD="日月火水木金土";
+const KEY="studylog-seiya-v1",PKEY="studylog-seiya-plan-v1",WD="日月火水木金土";
+let W=BASE.map(w=>({...w})),planOv={};
+const KMAP={t:"t",toeic:"t",TOEIC:"t",s:"s_",s_:"s_","統計":"s_",p:"p",python:"p",Python:"p",spi:"spi",SPI:"spi",tag:"tag"};
+function applyPlan(){W=BASE.map(w=>({...w}));for(const id in planOv){const w=W.find(x=>x.id===id);if(!w)continue;const u=planOv[id];for(const k in u){if(k==="tag")w.tag=String(u.tag||"");else if(["t","s_","p","spi"].includes(k)&&Array.isArray(u[k]))w[k]=u[k].map(x=>String(x)).slice(0,8)}}}
+try{planOv=JSON.parse(localStorage.getItem(PKEY)||"{}")||{}}catch(e){planOv={}}
+applyPlan();
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pad=n=>String(n).padStart(2,"0");
@@ -288,6 +299,10 @@ function summary(i){
   const ds=daysOf(w).filter(s=>s<=TODAY);
   ds.forEach(s=>{const r=st.days[s]||{},did=SUB.filter(x=>r[x[0]]);if(did.length)sd++;did.forEach(x=>cnt[x[0]]++);L.push(`${md(s)}(${wdn(s)}) ${did.length?did.map(x=>x[1]).join("・"):"—"}${r.memo?"「"+r.memo+"」":""}`)});
   L.push(`勉強した日：${sd}/${ds.length}日　科目別：`+SUB.map(x=>x[1]+cnt[x[0]]).join(" "));
+  L.push("","これからの計画：");
+  W.slice(i+1).forEach(x=>L.push(`${x.id}(${md(x.s)}〜${md(x.e)}${x.tag?"・"+x.tag:""}) TOEIC:${x.t.join("・")||"なし"} / 統計:${x.s_.join("・")||"なし"} / Py:${x.p.join("・")||"休み"} / SPI:${x.spi.join("・")||"なし"}`));
+  L.push("","この進み具合を見て、必要なら計画を調整して。目標：TOEIC IP 1/29で500点、統計検定準1級を3/20頃にCBT受験、SPIを2月末に1周。",
+    '変えるときは、変える週だけを {"W3":{"t":["…"],"s":["…"],"p":["…"],"spi":["…"]}} の形のJSON（t=TOEIC、s=統計、p=Python、spi=SPI、1項目は短く）でつけて。アプリに貼ると計画が更新される。');
   return L.join("\n");
 }
 function copyText(t,ta,okMsg){ta.value=t;ta.hidden=false;const fb=()=>{ta.focus();ta.select();toast("下の文を長押ししてコピーしてね")};
@@ -305,6 +320,16 @@ document.addEventListener("click",e=>{
   else if(a==="wnext"&&wi<W.length-1){wi++;render()}
   else if(a==="gow"){wi=+v;go("week")}
   else if(a==="copy")copyText(summary(wi),$("wSum"),"コピーしました。Claudeに貼ってね");
+  else if(a==="plapply"){const raw=$("pl").value,i0=raw.indexOf("{"),i1=raw.lastIndexOf("}");
+    try{if(i0<0||i1<i0)throw 0;const o=JSON.parse(raw.slice(i0,i1+1));let n=0;
+      for(const id in o){const w=W.find(x=>x.id===id);if(!w||typeof o[id]!=="object")continue;const u=o[id],cur={...(planOv[id]||{})},wk=st.weeks[id]||{},done={...(wk.done||{})};
+        for(const k in u){const kk=KMAP[k];if(!kk)continue;if(kk==="tag"){cur.tag=String(u[k]||"");continue}if(!Array.isArray(u[k]))continue;
+          const nv=u[k].map(x=>String(x)).slice(0,8);if(JSON.stringify(nv)!==JSON.stringify(w[kk]))Object.keys(done).forEach(d=>{if(d.startsWith(kk)&&/^\d+$/.test(d.slice(kk.length)))delete done[d]});cur[kk]=nv}
+        planOv[id]=cur;st.weeks[id]={...wk,done};n++}
+      if(!n)throw 0;localStorage.setItem(PKEY,JSON.stringify(planOv));save();applyPlan();$("pl").value="";toast(`${n}週分の計画を更新しました`);render()}
+    catch(x){toast("更新コードを読み取れませんでした")}}
+  else if(a==="plreset"){if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="もう一度タップで最初の計画に戻します";setTimeout(()=>{b.dataset.armed="";b.textContent="最初の計画に戻す"},4000);return}
+    planOv={};try{localStorage.removeItem(PKEY)}catch(x){}applyPlan();b.dataset.armed="";b.textContent="最初の計画に戻す";toast("最初の計画に戻しました");render()}
   else if(a==="bkcopy")copyText(JSON.stringify(st),$("bk"),"記録をコピーしました");
   else if(a==="bkrestore"){try{const o=JSON.parse($("bk").value);if(!o||typeof o!=="object"||!o.days)throw 0;
     if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="もう一度タップで上書きします";setTimeout(()=>{b.dataset.armed="";b.textContent="貼り付けた記録で戻す"},4000);return}
