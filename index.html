@@ -78,13 +78,23 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .tile span{font-size:13px;font-weight:800;line-height:1}
 .tile[aria-pressed=true]{background:var(--c);border-color:var(--c);color:var(--on)}
 .tile[aria-pressed=true] i{border-color:var(--on);background:var(--on);box-shadow:inset 0 0 0 6px var(--c)}
+.tile.cur{box-shadow:0 0 0 3px var(--card),0 0 0 6px var(--c)}
+.mlab{font-size:14px;font-weight:800;color:var(--c,var(--mute));margin:14px 0 -6px}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+.mlist{margin-top:6px;display:grid;gap:4px}
+.mlist div{font-size:14px;line-height:1.45;display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px}
+.mlist b{font-size:13px;color:var(--c)}
+.memo:disabled{opacity:.55}
 .memo{width:100%;margin-top:12px;font:inherit;font-size:16px;padding:13px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
 .saved{font-size:13px;color:var(--mute);height:18px;margin-top:4px;text-align:right}
 </style>
   <div class="card">
     <p class="h2" id="tRecLab">今日やった科目をタップ</p>
     <div class="tiles" id="tTiles"></div>
+    <p class="hint">タップでやった印＋その科目のメモに切り替え。選んでいる科目をもう一度タップで取り消し。</p>
+    <p class="mlab" id="mLab"></p>
     <input class="memo" id="memo" type="text" maxlength="80" placeholder="ひとこと（やった所・調子）" autocomplete="off">
+    <div class="mlist" id="mList"></div>
     <div class="saved" id="saved"></div>
   </div>
 
@@ -193,13 +203,13 @@ nav.tabs button[aria-current=page] i{background:var(--t)}
 {
 const BASE=[
  {id:"W0",s:"2026-12-05",e:"2026-12-06",tag:"お休み",t:["弱点チェック（済）"],s_:[],p:[],spi:[]},
- {id:"W1",s:"2026-12-07",e:"2026-12-13",tag:"スタート",t:["Ch0","講義1〜3 解き直し","講義4・5"],s_:["11章 正規分布の検定","12章 一般分布の検定"],p:["L5 ファイル","L6 カメ","L7 プログラムとは"],spi:["推論①","推論②"]},
- {id:"W2",s:"2026-12-14",e:"2026-12-20",t:["Ch1 章末テスト","講義6〜8"],s_:["13章 ノンパラ","14章 マルコフ連鎖"],p:["L8〜10 変数・文字列"],spi:["推論③","推論④"]},
- {id:"W3",s:"2026-12-21",e:"2026-12-27",t:["Ch2 章末テスト","講義9〜12"],s_:["15章 確率過程","16章 重回帰"],p:["L11〜13 リスト・if"],spi:["推論⑤","推論⑥","言語①"]},
- {id:"W4",s:"2026-12-28",e:"2027-01-03",tag:"予備週",t:["公式11 TEST1（2時間）","講義13〜15"],s_:["17章 回帰診断","遅れの回収"],p:["L14・15 for・関数"],spi:["⑦ 図表","言語②"]},
- {id:"W5",s:"2027-01-04",e:"2027-01-10",t:["Ch3 章末テスト","講義16〜21"],s_:["18章 質的回帰","19章 回帰その他"],p:["L16 import"],spi:["⑧⑨ 集合","言語③"]},
- {id:"W6",s:"2027-01-11",e:"2027-01-17",t:["講義22〜26","Ch4 章末テスト"],s_:["20章 分散分析","21章 標本調査"],p:["L17 tkinter"],spi:["⑩ 順列","⑪ 確率","言語④"]},
- {id:"W7",s:"2027-01-18",e:"2027-01-24",tag:"追い込み",t:["Ch5 Reading","公式11 TEST2（2時間）"],s_:["22章 主成分"],p:[],spi:["⑫ 割引"]},
+ {id:"W1",s:"2026-12-07",e:"2026-12-13",tag:"スタート",t:["講義5（p44〜）","Ch1まとめ・章末テスト（p50〜）"],s_:["11章 正規分布の検定","12章 一般分布の検定"],p:["L5 ファイル","L6 カメ","L7 プログラムとは"],spi:["推論①","推論②"]},
+ {id:"W2",s:"2026-12-14",e:"2026-12-20",t:["講義6〜8（Ch2）","Ch2 章末テスト（p78〜）"],s_:["13章 ノンパラ","14章 マルコフ連鎖"],p:["L8〜10 変数・文字列"],spi:["推論③","推論④"]},
+ {id:"W3",s:"2026-12-21",e:"2026-12-27",t:["講義9〜13（Ch3）"],s_:["15章 確率過程","16章 重回帰"],p:["L11〜13 リスト・if"],spi:["推論⑤","推論⑥","言語①"]},
+ {id:"W4",s:"2026-12-28",e:"2027-01-03",tag:"予備週",t:["公式11 TEST1（2時間）","講義14・15・補講","Ch3 章末テスト（p111〜）"],s_:["17章 回帰診断","遅れの回収"],p:["L14・15 for・関数"],spi:["⑦ 図表","言語②"]},
+ {id:"W5",s:"2027-01-04",e:"2027-01-10",t:["講義16〜21（Ch4）"],s_:["18章 質的回帰","19章 回帰その他"],p:["L16 import"],spi:["⑧⑨ 集合","言語③"]},
+ {id:"W6",s:"2027-01-11",e:"2027-01-17",t:["講義22〜26","Ch4 章末テスト（p178〜）"],s_:["20章 分散分析","21章 標本調査"],p:["L17 tkinter"],spi:["⑩ 順列","⑪ 確率","言語④"]},
+ {id:"W7",s:"2027-01-18",e:"2027-01-24",tag:"追い込み",t:["Ch5 Reading Part5〜7","公式11 TEST2（2時間）"],s_:["22章 主成分"],p:[],spi:["⑫ 割引"]},
  {id:"W8",s:"2027-01-25",e:"2027-01-31",tag:"本番週",t:["TEST2の復習","Part5 毎日10問","1/29 本番"],s_:["23章 判別"],p:[],spi:[]},
  {id:"W9",s:"2027-02-01",e:"2027-02-07",tag:"予備週",t:[],s_:["24章 クラスター","遅れの回収","CBT予約"],p:["L18・19 画像アプリ"],spi:["⑬ 損益","⑭ 仕事算","言語⑤"]},
  {id:"W10",s:"2027-02-08",e:"2027-02-14",t:[],s_:["25章 因子分析","26章 多変量その他"],p:["L20・21 改造・AIとは"],spi:["⑮ 割合","⑯ 精算","言語⑥⑦"]},
@@ -237,7 +247,13 @@ const tagH=t=>t?`<span class="tag${/本番|受験/.test(t)?" r":""}">${t}</span>
 
 let st={days:{},weeks:{}};
 try{const o=JSON.parse(localStorage.getItem(KEY)||"{}");st={days:o.days||{},weeks:o.weeks||{}}}catch(e){}
-let sel=TODAY,wi=wIdx(TODAY),view=["today","week","plan"].includes(location.hash.slice(1))?location.hash.slice(1):"today";
+function migrate(){for(const d in st.days){const r=st.days[d];if(r&&typeof r.memo==="string"){const done=SUB.filter(x=>r[x[0]]);const k=done.length===1?done[0][0]:"all";if(r.memo)r.memos={...(r.memos||{}),[k]:r.memo};delete r.memo}}}
+migrate();
+const NAME=k=>k==="all"?"メモ":(SUB.find(x=>x[0]===k)||[])[1]||k;
+const COL=k=>k==="all"?"--mute":(SUB.find(x=>x[0]===k)||[])[2]||"--mute";
+const firstSub=r=>{if(!r)return null;const m=r.memos||{};return (SUB.find(x=>r[x[0]]&&m[x[0]])||SUB.find(x=>r[x[0]])||[])[0]||null};
+const memoText=r=>Object.entries((r&&r.memos)||{}).filter(([,v])=>v).map(([k,v])=>`${NAME(k)}：${v}`).join(" ／ ");
+let msub=null,sel=TODAY,wi=wIdx(TODAY),view=["today","week","plan"].includes(location.hash.slice(1))?location.hash.slice(1):"today";
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){toast("保存できませんでした")}}
 let tt=null;function toast(m){const t=$("toast");t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>{t.hidden=true},2400)}
 
@@ -262,7 +278,12 @@ function rToday(){
   $("tRecLab").textContent=sel===TODAY?"今日やった科目をタップ":`${md(sel)}（${wdn(sel)}）にやった科目`;
   setBar("tBar","tProg",i);$("tQuota").innerHTML=quota(i);
   $("tTiles").innerHTML=SUB.map(([k,nm,c])=>`<button class="tile" style="--c:var(${c})" data-act="tog" data-k="${k}" aria-pressed="${!!r[k]}"><i></i><span>${nm}</span></button>`).join("");
-  const m=$("memo");if(document.activeElement!==m)m.value=r.memo||"";
+  if(msub&&!r[msub])msub=null;if(!msub)msub=firstSub(r);
+  document.querySelectorAll("#tTiles .tile").forEach(t=>t.classList.toggle("cur",t.dataset.k===msub));
+  const m=$("memo"),ml=$("mLab"),mm=r.memos||{};
+  if(msub){ml.textContent=NAME(msub)+"のメモ";ml.style.setProperty("--c",`var(${COL(msub)})`);m.disabled=false;m.placeholder=NAME(msub)+"：やった所・調子";if(document.activeElement!==m)m.value=mm[msub]||""}
+  else{ml.textContent="";m.disabled=true;m.value="";m.placeholder="科目をタップするとメモを書けます"}
+  $("mList").innerHTML=Object.entries(mm).filter(([k,v])=>v&&k!==msub).map(([k,v])=>`<div style="--c:var(${COL(k)})"><b>${NAME(k)}</b><span>${esc(v)}</span></div>`).join("");
   $("tStrip").innerHTML=daysOf(w).slice(-7).map(s=>`<button class="dy${s===sel?" sel":""}${s===TODAY?" td":""}" data-act="day" data-v="${s}" ${s>TODAY?"disabled":""}><span class="n">${wdn(s)}<b>${prs(s).getDate()}</b></span>${dots(st.days[s])}</button>`).join("");
 }
 function rWeek(){
@@ -270,7 +291,7 @@ function rWeek(){
   $("wPrev").disabled=wi===0;$("wNext").disabled=wi===W.length-1;
   $("wTitle").innerHTML=`<b>${w.id}${tagH(w.tag)}</b><span>${md(w.s)}（${wdn(w.s)}）〜 ${md(w.e)}（${wdn(w.e)}）${wi===wIdx(TODAY)?"・今週":""}</span>`;
   setBar("wBar","wProg",wi);$("wQuota").innerHTML=quota(wi);
-  $("wLog").innerHTML=daysOf(w).map(s=>{const r=st.days[s];return `<li class="${s>TODAY?"fut":""}" data-act="day" data-v="${s}"><span><b>${md(s)}</b><small>${wdn(s)}</small></span>${dots(r)}<span class="m">${esc(r&&r.memo||"")}</span></li>`}).join("");
+  $("wLog").innerHTML=daysOf(w).map(s=>{const r=st.days[s];return `<li class="${s>TODAY?"fut":""}" data-act="day" data-v="${s}"><span><b>${md(s)}</b><small>${wdn(s)}</small></span>${dots(r)}<span class="m">${esc(memoText(r))}</span></li>`}).join("");
   $("wJudge").innerHTML=JG.map(([k,g,l])=>`<button data-act="judge" data-v="${k}" aria-pressed="${j===k}"><b>${g}</b>${l}</button>`).join("");
 }
 function rPlan(){
@@ -298,7 +319,7 @@ function summary(i){
   QK.forEach(([k,nm])=>{if(w[k].length)L.push(`・${nm}：`+w[k].map((it,j)=>(d[k+j]?"✔":"✗")+it).join(" ／ "))});
   L.push("毎日の記録：");let sd=0;const cnt={};SUB.forEach(s=>cnt[s[0]]=0);
   const ds=daysOf(w).filter(s=>s<=TODAY);
-  ds.forEach(s=>{const r=st.days[s]||{},did=SUB.filter(x=>r[x[0]]);if(did.length)sd++;did.forEach(x=>cnt[x[0]]++);L.push(`${md(s)}(${wdn(s)}) ${did.length?did.map(x=>x[1]).join("・"):"—"}${r.memo?"「"+r.memo+"」":""}`)});
+  ds.forEach(s=>{const r=st.days[s]||{},did=SUB.filter(x=>r[x[0]]);if(did.length)sd++;did.forEach(x=>cnt[x[0]]++);const mm=r.memos||{};L.push(`${md(s)}(${wdn(s)}) ${did.length?did.map(x=>x[1]+(mm[x[0]]?"「"+mm[x[0]]+"」":"")).join("・"):"—"}${mm.all?"　メモ「"+mm.all+"」":""}`)});
   L.push(`勉強した日：${sd}/${ds.length}日　科目別：`+SUB.map(x=>x[1]+cnt[x[0]]).join(" "));
   L.push("","これからの計画：");
   W.slice(i+1).forEach(x=>L.push(`${x.id}(${md(x.s)}〜${md(x.e)}${x.tag?"・"+x.tag:""}) TOEIC:${x.t.join("・")||"なし"} / 統計:${x.s_.join("・")||"なし"} / Py:${x.p.join("・")||"休み"} / SPI:${x.spi.join("・")||"なし"}`));
@@ -312,9 +333,11 @@ function copyText(t,ta,okMsg){ta.value=t;ta.hidden=false;const fb=()=>{ta.focus(
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-act]");if(!b||b.disabled)return;const a=b.dataset.act,v=b.dataset.v;
   if(a==="nav"){if(v==="week")wi=wIdx(sel);go(v);if(v==="plan"){const n=$("nowCard");if(n)n.scrollIntoView({block:"center"})}}
-  else if(a==="tog"){const r={...(st.days[sel]||{})};r[b.dataset.k]=!r[b.dataset.k];st.days[sel]=r;save();render()}
-  else if(a==="day"){sel=v;go("today")}
-  else if(a==="back"){sel=TODAY;render()}
+  else if(a==="tog"){commitMemo();const k=b.dataset.k,r={...(st.days[sel]||{})};
+    if(!r[k]){r[k]=true;msub=k}else if(msub!==k){msub=k}else{r[k]=false;msub=null}
+    st.days[sel]=r;save();render()}
+  else if(a==="day"){commitMemo();sel=v;msub=null;go("today")}
+  else if(a==="back"){commitMemo();sel=TODAY;msub=null;render()}
   else if(a==="q"){const w=W[+b.dataset.w],cur=st.weeks[w.id]||{},done={...(cur.done||{})};done[b.dataset.k]=!done[b.dataset.k];st.weeks[w.id]={...cur,done};save();render()}
   else if(a==="judge"){const w=W[wi],cur=st.weeks[w.id]||{};st.weeks[w.id]={...cur,judge:cur.judge===v?"":v};save();render()}
   else if(a==="wprev"&&wi>0){wi--;render()}
@@ -334,10 +357,10 @@ document.addEventListener("click",e=>{
   else if(a==="bkcopy")copyText(JSON.stringify(st),$("bk"),"記録をコピーしました");
   else if(a==="bkrestore"){try{const o=JSON.parse($("bk").value);if(!o||typeof o!=="object"||!o.days)throw 0;
     if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="もう一度タップで上書きします";setTimeout(()=>{b.dataset.armed="";b.textContent="貼り付けた記録で戻す"},4000);return}
-    st={days:o.days||{},weeks:o.weeks||{}};save();b.dataset.armed="";b.textContent="貼り付けた記録で戻す";toast("記録を戻しました");render()}catch(x){toast("貼り付けた内容が記録の形ではありません")}}
+    st={days:o.days||{},weeks:o.weeks||{}};migrate();save();b.dataset.armed="";b.textContent="貼り付けた記録で戻す";toast("記録を戻しました");render()}catch(x){toast("貼り付けた内容が記録の形ではありません")}}
 });
 let mt=null;
-function commitMemo(){const m=$("memo"),r={...(st.days[sel]||{})};if((r.memo||"")===m.value)return;r.memo=m.value;st.days[sel]=r;save();$("saved").textContent="保存しました";setTimeout(()=>{$("saved").textContent=""},1500)}
+function commitMemo(){clearTimeout(mt);const m=$("memo");if(!msub||m.disabled)return;const r={...(st.days[sel]||{})},mm={...(r.memos||{})};if((mm[msub]||"")===m.value)return;if(m.value)mm[msub]=m.value;else delete mm[msub];r.memos=mm;st.days[sel]=r;save();$("saved").textContent="保存しました";setTimeout(()=>{$("saved").textContent=""},1500)}
 $("memo").addEventListener("input",()=>{clearTimeout(mt);mt=setTimeout(commitMemo,700)});
 $("memo").addEventListener("blur",()=>{clearTimeout(mt);commitMemo()});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){const t=ymd(new Date());if(t!==TODAY){if(sel===TODAY)sel=t;wi=wIdx(t)}render()}});
